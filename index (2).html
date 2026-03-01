@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>silver emilatör</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --text: #f1f5f9; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; }
+        
+        /* Form Alanı */
+        .panel { background: var(--card); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+        input, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; }
+        textarea { height: 100px; font-family: monospace; }
+        button { background: var(--accent); color: #000; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; }
+        button:hover { opacity: 0.9; }
+
+        /* Arama ve Liste */
+        #search { margin-top: 20px; border-color: var(--accent); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; transition: 0.2s; position: relative; }
+        .card:hover { border-color: var(--accent); transform: scale(1.02); }
+        .delete-btn { position: absolute; top: 5px; right: 5px; background: #ef4444; color: white; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 12px; }
+
+        /* Emülatör Penceresi */
+        #emu-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 999; }
+        #emu-content { width: 90%; height: 90%; margin: 2% auto; position: relative; }
+        iframe { width: 100%; height: 100%; border: none; background: white; border-radius: 8px; }
+        .close { position: absolute; top: -35px; right: 0; color: white; cursor: pointer; font-size: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎮 🎟silver emilatör🎟</h1>
+    
+    <div class="panel">
+        <h3>Yeni Uygulama Oluştur</h3>
+        <input type="text" id="name" placeholder="Oyunun Adı">
+        <textarea id="code" placeholder="<html>... buraya HTML/JS kodunu yazın"></textarea>
+        <button onclick="saveApp()">Sisteme Kaydet</button>
+    </div>
+
+    <input type="text" id="search" placeholder="Uygulamalarda ara..." onkeyup="search()">
+
+    <div class="grid" id="appGrid"></div>
+</div>
+
+<div id="emu-overlay">
+    <div id="emu-content">
+        <span class="close" onclick="closeEmu()">✕ Kapat</span>
+        <iframe id="screen"></iframe>
+    </div>
+</div>
+
+<script>
+    // Uygulamaları hafızadan çek
+    let apps = JSON.parse(localStorage.getItem('myApps')) || [];
+
+    function saveApp() {
+        const name = document.getElementById('name').value;
+        const code = document.getElementById('code').value;
+
+        if(!name || !code) return alert("Lütfen isim ve kod girin!");
+
+        const newApp = { id: Date.now(), name, code };
+        apps.push(newApp);
+        localStorage.setItem('myApps', JSON.stringify(apps));
+        
+        document.getElementById('name').value = "";
+        document.getElementById('code').value = "";
+        renderApps();
+    }
+
+    function renderApps() {
+        const grid = document.getElementById('appGrid');
+        grid.innerHTML = "";
+        
+        apps.forEach(app => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `
+                <button class="delete-btn" onclick="deleteApp(${app.id}, event)">x</button>
+                <h3>${app.name}</h3>
+                <small>Tıkla ve Çalıştır</small>
+            `;
+            div.onclick = () => runEmu(app.code);
+            grid.appendChild(div);
+        });
+    }
+
+    function deleteApp(id, e) {
+        e.stopPropagation();
+        apps = apps.filter(a => a.id !== id);
+        localStorage.setItem('myApps', JSON.stringify(apps));
+        renderApps();
+    }
+
+    function runEmu(code) {
+        document.getElementById('emu-overlay').style.display = "block";
+        const frame = document.getElementById('screen');
+        const doc = frame.contentWindow.document;
+        doc.open();
+        doc.write(code);
+        doc.close();
+    }
+
+    function closeEmu() {
+        document.getElementById('emu-overlay').style.display = "none";
+        document.getElementById('screen').src = "about:blank";
+    }
+
+    function search() {
+        const term = document.getElementById('search').value.toLowerCase();
+        const cards = document.getElementsByClassName('card');
+        for(let card of cards) {
+            card.style.display = card.innerText.toLowerCase().includes(term) ? "block" : "none";
+        }
+    }
+
+    // Başlangıçta listele
+    renderApps();
+</script>
+
+</body>
+</html>
